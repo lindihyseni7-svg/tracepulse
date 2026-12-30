@@ -95,7 +95,7 @@ Tests: `dotnet test`, and `npm --prefix web run e2e` while the app runs with `Mo
 
 | Setting | What it is for |
 |---|---|
-| `ConnectionStrings__Database` | The address of the database |
+| `ConnectionStrings__Database` | The address of the database, as `postgresql://…` or `Host=…` |
 | `App__Url` | The public address, for links in emails |
 | `App__BehindProxy` | `true` behind one proxy, for example on Render |
 | `Mail__Host`, `Mail__Port`, `Mail__User`, `Mail__Password`, `Mail__From` | Sends emails. Without them, alerts use webhooks |

@@ -16,6 +16,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
 WORKDIR /app
 COPY --from=api /out .
 COPY --from=web /out wwwroot
+# Without it, the database driver writes a warning at each start.
+RUN apk add --no-cache krb5-libs
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 # A user without rights, which comes with the image.
