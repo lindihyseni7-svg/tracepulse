@@ -1,0 +1,16 @@
+# The free setup for Render. The database is made at Neon or another provider, and its address is entered in the dashboard.
+services:
+  - type: web
+    name: tracepulse
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ConnectionStrings__Database
+        sync: false
+      - key: App__Url
+        sync: false
+      - key: App__BehindProxy
+        value: "true"
