@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TracePulse.Api/TracePulse.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TracePulse.Tests/TracePulse.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,12 @@
+bin/
+obj/
+node_modules/
+dist/
+wwwroot/
+.env
+*.user
+.vs/
+.idea/
+test-results/
+playwright-report/
+TestResults/
