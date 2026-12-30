@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-page: light-dark(#eef2ed, #0b1411);
+  --color-panel: light-dark(#ffffff, #121e19);
+  --color-sunk: light-dark(#e4eae3, #1a2923);
+  --color-ink: light-dark(#10211a, #e4eee8);
+  --color-muted: light-dark(#52645b, #9bb0a5);
+  --color-line: light-dark(#d3dcd3, #263830);
+  --color-accent: light-dark(#0b6e4d, #3fdc9d);
+  --color-on-accent: light-dark(#ffffff, #06170f);
+  --color-up: light-dark(#0e7550, #2fb880);
+  --color-down: light-dark(#c2311d, #ff7d68);
+  --color-down-soft: light-dark(#fbe9e5, #35190f);
+  --color-late: light-dark(#8a5200, #eeb04d);
+  --color-late-soft: light-dark(#fbf0db, #33250c);
+  /* The line in the chart. Green and red already say up and down. */
+  --color-series: light-dark(#2d5bd1, #5f86ee);
+  --color-night: #0d1f19;
+}
+
+@layer base {
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  body { background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button, [role="button"], summary, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+/* Parts that are dark in both modes. The build fixes light-dark() at the root, so the colors are set again here. */
+.night {
+  color-scheme: dark; background: var(--color-night);
+  --color-page: #0b1411; --color-panel: #14281f; --color-sunk: #1a2f26; --color-ink: #e4eee8; --color-muted: #9bb0a5; --color-line: #2c4438;
+  --color-accent: #3fdc9d; --color-on-accent: #06170f; --color-down: #ff7d68; --color-down-soft: #35190f;
+  color: var(--color-ink);
+}
+
+dialog { margin: auto; }
+dialog::backdrop { background: rgb(6 18 13 / 0.6); }
+
+/* The line on the start page draws itself once. */
+.trace { stroke-dasharray: 1; stroke-dashoffset: 0; animation: trace 3.2s cubic-bezier(0.4, 0, 0.3, 1); }
+@keyframes trace { from { stroke-dashoffset: 1; } }
+.note { animation: note 0.5s both; }
+@keyframes note { from { opacity: 0; transform: translateY(6px); } }
+.beat { animation: beat 2s ease-out infinite; }
+@keyframes beat { from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 70%, to { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .trace, .note, .beat { animation: none; } }
