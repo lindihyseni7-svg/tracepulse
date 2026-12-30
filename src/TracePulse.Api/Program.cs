@@ -13,7 +13,7 @@ using TracePulse.Api.Monitoring;
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 
-services.AddDbContext<AppDb>((provider, options) => options.UseNpgsql(provider.GetRequiredService<IConfiguration>().GetConnectionString("Database")).UseSnakeCaseNamingConvention());
+services.AddDbContext<AppDb>((provider, options) => options.UseNpgsql(DatabaseAddress.Read(provider.GetRequiredService<IConfiguration>().GetConnectionString("Database"))).UseSnakeCaseNamingConvention());
 services.AddDataProtection().SetApplicationName("TracePulse").PersistKeysToDbContext<AppDb>();
 services.AddSingleton(TimeProvider.System);
 services.AddSingleton<AddressGuard>();
