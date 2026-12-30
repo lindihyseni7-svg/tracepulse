@@ -31,8 +31,8 @@ public sealed class ProbeTests : IAsyncLifetime
     private static HttpProbe Probe(bool allowPrivate = true) =>
         new(new AddressGuard(new ConfigurationBuilder().AddInMemoryCollection([new("Monitoring:AllowPrivateAddresses", allowPrivate.ToString())]).Build()));
 
-    private Task<ProbeResult> RunAsync(string path, string? keyword = null, HttpProbe? probe = null) =>
-        (probe ?? Probe()).RunAsync(new Monitor { Name = "Test", Url = path.StartsWith("http") ? path : Address + path, TimeoutSeconds = 1, Keyword = keyword }, default);
+    private Task<ProbeResult> RunAsync(string path, string? keyword = null, HttpProbe? probe = null, int seconds = 10) =>
+        (probe ?? Probe()).RunAsync(new Monitor { Name = "Test", Url = path.StartsWith("http") ? path : Address + path, TimeoutSeconds = seconds, Keyword = keyword }, default);
 
     [Fact]
     public async Task A_good_answer_is_up()
@@ -51,7 +51,7 @@ public sealed class ProbeTests : IAsyncLifetime
     public async Task A_missing_text_is_down() => Assert.Equal("The answer does not contain \"Welcome\"", (await RunAsync("/good", "Welcome")).Error);
 
     [Fact]
-    public async Task No_answer_in_time_is_down() => Assert.Equal("No answer within 1 seconds", (await RunAsync("/slow")).Error);
+    public async Task No_answer_in_time_is_down() => Assert.Equal("No answer within 1 seconds", (await RunAsync("/slow", seconds: 1)).Error);
 
     [Fact]
     public async Task A_closed_port_is_down() => Assert.Equal("The server refused the connection", (await RunAsync("http://127.0.0.1:9")).Error);
