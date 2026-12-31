@@ -22,11 +22,12 @@ public sealed class AlertSender(AppDb db, Mailer mailer, AddressGuard guard, Tim
             """).ToListAsync(cancel)).FirstOrDefault();
         if (id == default) return false;
 
-        var alert = await db.Alerts.Include(x => x.Incident!.Monitor!.User).FirstAsync(x => x.Id == id, cancel);
+        var alert = await db.Alerts.Include(x => x.Incident!.Monitor).Include(x => x.Incident!.Team).Include(x => x.User).FirstAsync(x => x.Id == id, cancel);
         try
         {
             await SendAsync(alert, cancel);
             (alert.SentAt, alert.NextAttemptAt, alert.LastError) = (clock.GetUtcNow().UtcDateTime, null, null);
+            db.IncidentEvents.Add(new() { IncidentId = alert.IncidentId, At = alert.SentAt.Value, Step = IncidentStep.Alerted, Text = alert.Channel == AlertChannel.Email ? $"Email to {alert.User?.Name}" : "Webhook" });
         }
         catch (Exception problem) when (!cancel.IsCancellationRequested)
         {
@@ -42,10 +43,10 @@ public sealed class AlertSender(AppDb db, Mailer mailer, AddressGuard guard, Tim
 
     private Task SendAsync(Alert alert, CancellationToken cancel)
     {
-        var user = alert.Incident!.Monitor!.User!;
-        if (alert.Channel == AlertChannel.Email) return mailer.SendAsync(user.Email, AlertText.Subject(alert), AlertText.Body(alert), cancel);
+        // Without a person, they have left the team in the meantime.
+        if (alert.Channel == AlertChannel.Email) return alert.User is null ? Task.CompletedTask : mailer.SendAsync(alert.User.Email, AlertText.Subject(alert), AlertText.Body(alert), cancel);
         // Switched off in the meantime.
-        return user.WebhookUrl is { } url ? PostAsync(new Uri(url), AlertText.Json(alert, new Uri(url)), cancel) : Task.CompletedTask;
+        return alert.Incident!.Team!.WebhookUrl is { } url ? PostAsync(new Uri(url), AlertText.Json(alert, new Uri(url)), cancel) : Task.CompletedTask;
     }
 
     public async Task PostAsync(Uri target, string json, CancellationToken cancel)
