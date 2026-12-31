@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Button, buttonClass, Confirm, Dialog, Empty, Field, Loading, PageHead, Problem } from "../components/ui";
-import { api, fieldsOf, useLive } from "../lib/api";
+import { Button, buttonClass, Confirm, Copy, Dialog, Empty, Field, Loading, PageHead, Problem } from "../components/ui";
+import { api, fieldsOf, useLive, useMe } from "../lib/api";
 import type { Monitor, StatusPage, StatusPageSettings } from "../lib/types";
 
 const toSlug = (title: string) => title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
@@ -39,16 +39,18 @@ export function StatusPages() {
   const [form, setForm] = useState<{ page?: StatusPage } | null>(null);
   const [leaving, setLeaving] = useState<StatusPage | null>(null);
   const remove = useMutation({ mutationFn: (id: string) => api(`/status-pages/${id}`, "DELETE"), onSuccess: async () => { await client.invalidateQueries(); setLeaving(null); } });
+  const role = useMe().data?.role;
   if (!pages.data || !monitors.data) return pages.error || monitors.error ? <Problem error={pages.error ?? monitors.error} /> : <Loading />;
-  const add = monitors.data.length > 0 ? <Button onClick={() => setForm({})}><Plus size={17} aria-hidden />New status page</Button> : <Link to="/monitors" className={buttonClass()}>Add a monitor first</Link>;
+  const canChange = role !== "Viewer";
+  const add = !canChange ? null : monitors.data.length > 0 ? <Button onClick={() => setForm({})}><Plus size={17} aria-hidden />New status page</Button> : <Link to="/monitors" className={buttonClass()}>Add a monitor first</Link>;
   return (
     <>
       <PageHead title="Status pages" action={pages.data.length > 0 && add}>Public pages that tell your customers what works.</PageHead>
       {pages.data.length === 0 ? <Empty title="No page yet" action={add}>Choose some monitors and share one link. Your customers see the state without asking you.</Empty> : (
         <ul className="space-y-3">{pages.data.map((page) => (
-          <li key={page.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5">
-            <div className="min-w-0"><h2 className="font-bold">{page.title}</h2><p className="truncate text-sm text-muted">/status/{page.slug}, {page.monitorIds.length} {page.monitorIds.length === 1 ? "monitor" : "monitors"}</p></div>
-            <div className="flex flex-wrap gap-2"><a href={`/status/${page.slug}`} target="_blank" rel="noreferrer" className={buttonClass("plain")}><ExternalLink size={16} aria-hidden />Open</a><Button look="plain" onClick={() => setForm({ page })}><Pencil size={16} aria-hidden />Change</Button><Button look="danger" onClick={() => setLeaving(page)}><Trash2 size={16} aria-hidden />Delete</Button></div>
+          <li key={page.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-panel p-5">
+            <div className="min-w-0"><h2 className="font-bold">{page.title}</h2><p className="truncate text-sm text-muted">/status/{page.slug}, {page.monitorIds.length} {page.monitorIds.length === 1 ? "monitor" : "monitors"}</p><p className="mt-3 flex flex-wrap items-center gap-2"><img src={`/badge/${page.slug}.svg`} alt={`Badge of ${page.title}`} height={20} className="h-5" /><Copy text={`[![Status](${window.location.origin}/badge/${page.slug}.svg)](${window.location.origin}/status/${page.slug})`} label="Copy the badge for a README" /></p></div>
+            <div className="flex flex-wrap gap-2"><a href={`/status/${page.slug}`} target="_blank" rel="noreferrer" className={buttonClass("plain")}><ExternalLink size={16} aria-hidden />Open</a>{canChange && <><Button look="plain" onClick={() => setForm({ page })}><Pencil size={16} aria-hidden />Change</Button><Button look="danger" onClick={() => setLeaving(page)}><Trash2 size={16} aria-hidden />Delete</Button></>}</div>
           </li>
         ))}</ul>
       )}
