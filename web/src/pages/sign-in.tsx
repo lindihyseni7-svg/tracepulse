@@ -1,13 +1,18 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import lighthouse from "../images/lighthouse.webp";
 import { Button, buttonClass, Field, Loading, Logo, PageHead, Problem } from "../components/ui";
 import { api, fieldsOf, useMe } from "../lib/api";
-import type { Me } from "../lib/types";
+import type { Me, Role } from "../lib/types";
 
 const Page = ({ title, text, children }: { title: string; text?: ReactNode; children: ReactNode }) => (
-  <main className="mx-auto max-w-md px-5 py-10"><Logo /><div className="pt-14"><PageHead title={title}>{text}</PageHead>{children}</div></main>
+  <div className="grid grid-cols-1 min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <main className="mx-auto w-full max-w-md px-5 py-10"><Logo /><div className="pt-14"><PageHead title={title}>{text}</PageHead>{children}</div></main>
+    <div className="night relative hidden overflow-hidden lg:block"><img src={lighthouse} alt="" className="absolute inset-0 size-full object-cover object-[60%_50%]" /></div>
+  </div>
 );
+const token = () => window.location.hash.slice(1);
 const valuesOf = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 
 function useSignIn(path: string) {
@@ -15,13 +20,13 @@ function useSignIn(path: string) {
   const navigate = useNavigate();
   return useMutation({
     mutationFn: (values: object) => api<Me>(path, "POST", values),
-    onSuccess: (me) => { client.clear(); client.setQueryData(["me"], me); void navigate("/monitors", { replace: true }); },
+    onSuccess: (me) => { client.clear(); client.setQueryData(["me"], me); void navigate("/overview", { replace: true }); },
   });
 }
 
 export function Login() {
   const signIn = useSignIn("/auth/login");
-  if (useMe().data && signIn.isIdle) return <Navigate to="/monitors" replace />;
+  if (useMe().data && signIn.isIdle) return <Navigate to="/overview" replace />;
   return (
     <Page title="Sign in" text={<>No account yet? <Link to="/register" className="font-semibold text-accent underline underline-offset-4">Create one</Link></>}>
       <form className="space-y-5" onSubmit={(event) => signIn.mutate(valuesOf(event))}>
@@ -38,10 +43,15 @@ export function Login() {
 export function Register() {
   const signUp = useSignIn("/auth/register");
   const wrong = fieldsOf(signUp.error);
-  if (useMe().data && signUp.isIdle) return <Navigate to="/monitors" replace />;
+  // The secret of an invitation stands behind the #, so it never reaches the log of a server.
+  const [secret] = useState(token);
+  const invite = useQuery({ queryKey: ["invite", secret], queryFn: () => api<{ team: string; role: Role }>(`/auth/invite/${encodeURIComponent(secret)}`), enabled: !!secret, retry: false });
+  if (useMe().data && signUp.isIdle) return <Navigate to="/overview" replace />;
   return (
-    <Page title="Create an account" text={<>You have one already? <Link to="/login" className="font-semibold text-accent underline underline-offset-4">Sign in</Link></>}>
-      <form className="space-y-5" onSubmit={(event) => signUp.mutate(valuesOf(event))}>
+    <Page title={invite.data ? `Join ${invite.data.team}` : "Create an account"} text={<>You have one already? <Link to="/login" className="font-semibold text-accent underline underline-offset-4">Sign in</Link></>}>
+      <form className="space-y-5" onSubmit={(event) => signUp.mutate({ ...valuesOf(event), invite: secret || null })}>
+        {invite.data && <p className="rounded-lg bg-sunk px-4 py-3 text-sm">You were invited as <strong>{invite.data.role}</strong>.</p>}
+        {invite.error && <Problem error={new Error("This invitation does not work any more. Ask for a new one, or open this page without it.")} />}
         <Field label="Your name" error={wrong.name}>{(props) => <input {...props} name="name" autoComplete="name" required maxLength={80} placeholder="Ana Krasniqi" />}</Field>
         <Field label="Email" hint="You sign in with it." error={wrong.email}>{(props) => <input {...props} name="email" type="email" autoComplete="email" required placeholder="ana@example.com" />}</Field>
         <Field label="Password" hint="At least 10 characters." error={wrong.password}>{(props) => <input {...props} name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} />}</Field>
@@ -67,7 +77,6 @@ export function Forgot() {
   );
 }
 
-const token = () => window.location.hash.slice(1);
 
 export function Reset() {
   const save = useSignIn("/auth/reset");

@@ -5,16 +5,26 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import "./index.css";
 import { ApiError } from "./lib/api";
 import { applyTheme } from "./lib/theme";
-import { Incidents } from "./pages/incidents";
+import { Connect } from "./pages/connect";
+import { Goals } from "./pages/goals";
+import { IncidentPage, Incidents } from "./pages/incidents";
 import { Landing } from "./pages/landing";
+import { Logs } from "./pages/logs";
+import { MaintenancePage } from "./pages/maintenance";
 import { MonitorPage } from "./pages/monitor";
 import { Monitors } from "./pages/monitors";
 import { NotFound } from "./pages/not-found";
+import { Overview } from "./pages/overview";
+import { Photos } from "./pages/photos";
 import { PublicStatusPage } from "./pages/public-status";
+import { ServicePage, Services } from "./pages/services";
 import { Settings } from "./pages/settings";
 import { Shell } from "./pages/shell";
 import { ConfirmEmail, Forgot, Login, Register, Reset } from "./pages/sign-in";
 import { StatusPages } from "./pages/status-pages";
+import { TeamPage } from "./pages/team";
+import { TestEditor, TestPage, Tests } from "./pages/tests";
+import { TracePage, Traces } from "./pages/traces";
 
 applyTheme();
 
@@ -28,6 +38,7 @@ const client: QueryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: "/", element: <Landing /> },
+  { path: "/photos", element: <Photos /> },
   { path: "/login", element: <Login /> },
   { path: "/register", element: <Register /> },
   { path: "/forgot", element: <Forgot /> },
@@ -37,9 +48,23 @@ const router = createBrowserRouter([
   {
     element: <Shell />,
     children: [
+      { path: "/overview", element: <Overview /> },
+      { path: "/services", element: <Services /> },
+      { path: "/services/:name", element: <ServicePage /> },
+      { path: "/traces", element: <Traces /> },
+      { path: "/traces/:id", element: <TracePage /> },
+      { path: "/logs", element: <Logs /> },
+      { path: "/goals", element: <Goals /> },
+      { path: "/tests", element: <Tests /> },
+      { path: "/tests/:id", element: <TestPage /> },
+      { path: "/tests/:id/edit", element: <TestEditor /> },
+      { path: "/maintenance", element: <MaintenancePage /> },
+      { path: "/connect", element: <Connect /> },
+      { path: "/team", element: <TeamPage /> },
       { path: "/monitors", element: <Monitors /> },
       { path: "/monitors/:id", element: <MonitorPage /> },
       { path: "/incidents", element: <Incidents /> },
+      { path: "/incidents/:id", element: <IncidentPage /> },
       { path: "/status-pages", element: <StatusPages /> },
       { path: "/settings", element: <Settings /> },
     ],
