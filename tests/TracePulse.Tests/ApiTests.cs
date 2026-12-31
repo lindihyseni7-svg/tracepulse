@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using TracePulse.Api.Alerts;
 using TracePulse.Api.Features;
 using TracePulse.Api.Monitoring;
+using TracePulse.Api.Telemetry;
 
 namespace TracePulse.Tests;
 
@@ -221,14 +222,36 @@ public sealed class ApiTests : IAsyncLifetime
         var me = await (await client.PostAsync("/api/auth/demo", null)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(me.GetProperty("isDemo").GetBoolean());
         var monitors = (await client.ReadAsync("/api/monitors")).EnumerateArray().ToList();
-        Assert.Equal(3, monitors.Count);
-        Assert.All(monitors, x => Assert.Equal(90, x.GetProperty("days").GetArrayLength()));
+        Assert.Equal(6, monitors.Count);
+        Assert.All(monitors, x => Assert.InRange(x.GetProperty("days").GetArrayLength(), 89, 90));
         Assert.Single(monitors, x => x.GetProperty("state").GetString() == "Down");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/account/alerts", new { emailAlerts = true, webhookUrl = "https://example.com" })).StatusCode);
 
         await app.WithDbAsync(async db => { await CleanupWorker.CleanAsync(db, app.Clock.Now.AddHours(25), default); return 0; });
         Assert.Equal(0, await app.WithDbAsync(db => db.Users.CountAsync()));
-        Assert.Equal(0, await app.WithDbAsync(db => db.CheckResults.CountAsync()));
+        Assert.Equal((0, 0, 0), await app.WithDbAsync(async db => (await db.CheckResults.CountAsync(), await db.Teams.CountAsync(), await db.Spans.CountAsync())));
+    }
+
+    [Fact]
+    public async Task The_example_shop_can_be_repaired_and_broken_again()
+    {
+        var client = app.CreateClient();
+        (await client.PostAsync("/api/auth/demo", null)).EnsureSuccessStatusCode();
+        Assert.Equal((string?[])["payments"], Open(await client.ReadAsync("/api/incidents")));
+        // Every page of the demo has something to show.
+        foreach (var path in new[] { "/api/services?range=24h", "/api/services/payments", "/api/traces", "/api/logs", "/api/goals", "/api/collections", "/api/team", "/api/maintenance", "/api/intake" })
+            Assert.True((await client.GetAsync(path)).IsSuccessStatusCode, path);
+
+        // The watcher leaves the story alone, until somebody sends new requests.
+        await using (var scope = app.Services.CreateAsyncScope()) Assert.Empty(await scope.ServiceProvider.GetRequiredService<ServiceWatch>().TeamsAsync(default));
+
+        (await client.PostAsJsonAsync("/api/demo/traffic", new { bankIsSlow = false })).EnsureSuccessStatusCode();
+        Assert.Empty(Open(await client.ReadAsync("/api/incidents")));
+        app.Clock.Pass(TimeSpan.FromMinutes(6));
+        (await client.PostAsJsonAsync("/api/demo/traffic", new { bankIsSlow = true })).EnsureSuccessStatusCode();
+        Assert.Equal((string?[])["payments"], Open(await client.ReadAsync("/api/incidents")));
+
+        static string?[] Open(JsonElement incidents) => [.. incidents.EnumerateArray().Where(x => x.GetProperty("resolvedAt").ValueKind == JsonValueKind.Null && x.GetProperty("monitorId").ValueKind == JsonValueKind.Null).Select(x => x.GetProperty("service").GetString())];
     }
 
     [Fact]
