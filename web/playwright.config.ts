@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
+  fullyParallel: true,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: process.env.E2E_URL ?? "http://localhost:5080", viewport: { width: 1280, height: 860 }, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },
 });
