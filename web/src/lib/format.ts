@@ -2,8 +2,10 @@ import type { Day } from "./types";
 
 const both = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const exact = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 export const showTime = (iso: string) => both.format(new Date(iso));
+export const showSecond = (iso: string) => exact.format(new Date(iso));
 export const showHour = (iso: string) => hour.format(new Date(iso));
 export const showDay = (iso: string) => date.format(new Date(iso));
 
@@ -17,7 +19,13 @@ export function duration(from: string, to: string | null, now = Date.now()) {
   return minutes < 1 ? "less than a minute" : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${Math.floor(minutes / 1440)} d ${Math.floor((minutes % 1440) / 60)} h`;
 }
 
-export const ms = (value: number | null) => (value === null ? "–" : `${Math.round(value)} ms`);
+/** Short enough for a small space, and exact enough for the size of the number. */
+export const ms = (value: number | null) => (value === null ? "–" : value >= 10_000 ? `${(value / 1000).toFixed(1)} s` : value >= 1000 ? `${(value / 1000).toFixed(2)} s` : value >= 10 || value === 0 ? `${Math.round(value)} ms` : `${value.toFixed(1)} ms`);
+export const count = (value: number) => (value >= 10_000 ? `${(value / 1000).toFixed(1)}k` : value.toLocaleString("en-GB"));
+export const share = (part: number, whole: number) => (whole === 0 ? "–" : part === 0 ? "0%" : part / whole < 0.001 ? "under 0.1%" : `${((part / whole) * 100).toFixed(part / whole < 0.1 ? 1 : 0)}%`);
+/** "db:postgresql" is how the server writes a target. People read "postgresql". */
+export const plainTarget = (name: string) => name.replace(/^(db|queue|web):/, "");
+export const plural = (value: number, one: string, many = `${one}s`) => `${count(value)} ${value === 1 ? one : many}`;
 
 /** Never rounds up to 100 when something failed. */
 export function percent(checks: number, failed: number) {
@@ -37,5 +45,5 @@ export function fillDays(days: Day[], count: number, today = new Date()): Day[] 
   });
 }
 
-export const intervals = [[60, "Every minute"], [300, "Every 5 minutes"], [900, "Every 15 minutes"], [1800, "Every 30 minutes"], [3600, "Every hour"]] as const;
+export const intervals = [[60, "Every minute"], [300, "Every 5 minutes"], [900, "Every 15 minutes"], [1800, "Every 30 minutes"], [3600, "Every hour"], [21600, "Every 6 hours"], [86400, "Once a day"]] as const;
 export const everyText = (seconds: number) => intervals.find(([value]) => value === seconds)?.[1].toLowerCase() ?? `every ${seconds} s`;

@@ -23,5 +23,5 @@ export const fieldsOf = (error: unknown) => (error instanceof ApiError ? error.f
 /** Null when nobody is signed in. */
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<Me | null>("/account"), staleTime: 60_000 });
 
-/** Data that changes by itself while the page is open. */
-export const useLive = <T,>(path: string) => useQuery({ queryKey: [path], queryFn: () => api<T>(path), refetchInterval: 10_000 });
+/** Data that changes by itself while the page is open. Without a path, nothing is asked. */
+export const useLive = <T,>(path: string | null) => useQuery({ queryKey: [path], queryFn: () => api<T>(path!), refetchInterval: 10_000, enabled: path !== null });
