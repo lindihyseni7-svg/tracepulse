@@ -9,15 +9,17 @@ public enum Change { None, WentDown, Recovered }
 public static class Transition
 {
     public const int FailuresUntilDown = 2;
+    /// <summary>A certificate and a missing report are facts. Looking again would only lose time.</summary>
+    private static int Needed(Monitor monitor) => monitor.Kind is MonitorKind.Certificate or MonitorKind.Heartbeat ? 1 : FailuresUntilDown;
     private static readonly TimeSpan SecondLook = TimeSpan.FromSeconds(30);
 
     public static Change Apply(Monitor monitor, ProbeResult result, DateTime now)
     {
         monitor.LastCheckedAt = now;
-        monitor.LastResponseMs = result.IsUp ? result.ResponseMs : null;
+        monitor.LastResponseMs = result.IsUp && monitor.Kind != MonitorKind.Heartbeat ? result.ResponseMs : null;
         monitor.LastError = result.Error;
         monitor.CertificateExpiresAt = result.CertificateExpiresAt ?? monitor.CertificateExpiresAt;
-        monitor.NextCheckAt = now.AddSeconds(monitor.IntervalSeconds);
+        monitor.NextCheckAt = now.AddSeconds(monitor.IntervalSeconds + (monitor.Kind == MonitorKind.Heartbeat && result.IsUp ? monitor.GraceSeconds : 0));
         var before = monitor.State;
 
         if (result.IsUp)
@@ -28,7 +30,7 @@ public static class Transition
 
         monitor.Failures++;
         monitor.FailingSince ??= now;
-        if (monitor.Failures < FailuresUntilDown)
+        if (monitor.Failures < Needed(monitor))
         {
             // Look again soon instead of waiting for the whole interval.
             if (SecondLook.TotalSeconds < monitor.IntervalSeconds) monitor.NextCheckAt = now + SecondLook;
