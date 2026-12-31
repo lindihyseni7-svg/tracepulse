@@ -2,21 +2,48 @@ using System.Diagnostics;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using TracePulse.Api.Data;
 using Monitor = TracePulse.Api.Data.Monitor;
 
 namespace TracePulse.Api.Monitoring;
 
-public sealed record ProbeResult(bool IsUp, int? StatusCode, int ResponseMs, string? Error, DateTime? CertificateExpiresAt = null);
+public sealed record ProbeResult(bool IsUp, int? StatusCode, int ResponseMs, string? Error, DateTime? CertificateExpiresAt = null, string? TraceId = null);
 
 public interface IProbe
 {
     Task<ProbeResult> RunAsync(Monitor monitor, CancellationToken cancel);
 }
 
+/// <summary>Chooses how a monitor is checked.</summary>
+public sealed class Probe(HttpProbe http, DnsProbe dns, CertificateProbe certificate) : IProbe
+{
+    public Task<ProbeResult> RunAsync(Monitor monitor, CancellationToken cancel) => monitor.Kind switch
+    {
+        MonitorKind.Dns => dns.RunAsync(monitor, cancel),
+        MonitorKind.Certificate => certificate.RunAsync(monitor, cancel),
+        _ => http.RunAsync(monitor, cancel),
+    };
+}
+
+/// <summary>
+/// The header of the W3C standard for traces. A service that sends its traces here continues this one, so a failed check
+/// leads to what happened inside.
+/// </summary>
+public static class TraceLink
+{
+    public static string Add(HttpRequestMessage request)
+    {
+        var id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+        request.Headers.TryAddWithoutValidation("traceparent", $"00-{id}-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8))}-01");
+        return id;
+    }
+}
+
 /// <summary>Calls the address once, on a new connection, and says whether the answer is what the monitor expects.</summary>
-public sealed class HttpProbe(AddressGuard guard) : IProbe
+public sealed class HttpProbe(AddressGuard guard)
 {
     private const int MostBytes = 1024 * 1024;
 
@@ -44,10 +71,11 @@ public sealed class HttpProbe(AddressGuard guard) : IProbe
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(monitor.TimeoutSeconds));
+        using var request = new HttpRequestMessage(new HttpMethod(monitor.Method), monitor.Url);
+        var trace = TraceLink.Add(request);
         var watch = Stopwatch.StartNew();
         try
         {
-            using var request = new HttpRequestMessage(new HttpMethod(monitor.Method), monitor.Url);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             var status = (int)response.StatusCode;
             var error = IsExpected(monitor, status) ? null : $"Answered with status {status}";
@@ -56,15 +84,15 @@ public sealed class HttpProbe(AddressGuard guard) : IProbe
                 var body = await ReadStartAsync(response, limit.Token);
                 if (!body.Contains(keyword, StringComparison.OrdinalIgnoreCase)) error = $"The answer does not contain \"{keyword}\"";
             }
-            return new(error is null, status, (int)watch.ElapsedMilliseconds, error, expires);
+            return new(error is null, status, (int)watch.ElapsedMilliseconds, error, expires, trace);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            return new(false, null, (int)watch.ElapsedMilliseconds, $"No answer within {monitor.TimeoutSeconds} seconds", expires);
+            return new(false, null, (int)watch.ElapsedMilliseconds, $"No answer within {monitor.TimeoutSeconds} seconds", expires, trace);
         }
         catch (Exception problem) when (problem is HttpRequestException or IOException)
         {
-            return new(false, null, (int)watch.ElapsedMilliseconds, Explain(problem), expires);
+            return new(false, null, (int)watch.ElapsedMilliseconds, Explain(problem), expires, trace);
         }
     }
 

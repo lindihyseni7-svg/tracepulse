@@ -33,16 +33,19 @@ public sealed class AddressGuard(IConfiguration configuration)
     public bool LooksAllowed(Uri url) =>
         allowPrivate || !(url.IsLoopback || url.Host.EndsWith(".local") || url.Host.EndsWith(".internal") || (IPAddress.TryParse(url.Host.Trim('[', ']'), out var address) && !IsPublic(address)));
 
-    public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancel)
+    public ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancel) => ConnectAsync(context.DnsEndPoint, null, cancel);
+
+    public async ValueTask<Stream> ConnectAsync(DnsEndPoint target, Action? nameFound, CancellationToken cancel)
     {
-        var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancel);
+        var addresses = await Dns.GetHostAddressesAsync(target.Host, cancel);
+        nameFound?.Invoke();
         var allowed = allowPrivate ? addresses : [.. addresses.Where(IsPublic)];
         if (allowed.Length == 0) throw new AddressRefusedException();
 
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(allowed, context.DnsEndPoint.Port, cancel);
+            await socket.ConnectAsync(allowed, target.Port, cancel);
             return new NetworkStream(socket, ownsSocket: true);
         }
         catch
