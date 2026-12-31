@@ -62,10 +62,10 @@ export function ResponseChart({ series }: { series: Series }) {
         ))}
         {(width < 500 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((part) => <text key={part} x={left + part * (width - left - right)} y={height - 8} textAnchor={part === 0 ? "start" : part === 1 ? "end" : "middle"} className="fill-muted text-[11px]">{time(new Date(from + part * (to - from)).toISOString())}</text>)}
         {parts(points, series.bucketSeconds).map((part) => part.length === 1
-          ? <circle key={part[0]!.at} cx={x(part[0]!)} cy={y(part[0]!.averageMs!)} r={2.5} className="fill-series" />
-          : <polyline key={part[0]!.at} points={part.map((item) => `${x(item)},${y(item.averageMs!)}`).join(" ")} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-series" />)}
+          ? <circle key={part[0]!.at} cx={x(part[0]!)} cy={y(part[0]!.averageMs!)} r={2.5} className="fill-p95" />
+          : <polyline key={part[0]!.at} points={part.map((item) => `${x(item)},${y(item.averageMs!)}`).join(" ")} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-p95" />)}
         {points.filter((item) => item.failed > 0).map((item) => <path key={item.at} d={`M${x(item)} ${height - bottom - 9}l5 9h-10z`} className="fill-down stroke-panel" strokeWidth={1} />)}
-        {point && <g pointerEvents="none"><line x1={x(point)} x2={x(point)} y1={top} y2={height - bottom} className="stroke-muted" strokeDasharray="3 3" />{point.averageMs !== null && <circle cx={x(point)} cy={y(point.averageMs)} r={5} className="fill-series stroke-panel" strokeWidth={2} />}</g>}
+        {point && <g pointerEvents="none"><line x1={x(point)} x2={x(point)} y1={top} y2={height - bottom} className="stroke-muted" strokeDasharray="3 3" />{point.averageMs !== null && <circle cx={x(point)} cy={y(point.averageMs)} r={5} className="fill-p95 stroke-panel" strokeWidth={2} />}</g>}
       </svg>
       {point && (
         <div aria-hidden className="pointer-events-none absolute top-0 z-10 w-max max-w-52 -translate-x-1/2 rounded-lg border border-line bg-panel px-3 py-2 text-sm shadow-lg" style={{ left: `${Math.min(width < 500 ? 72 : 88, Math.max(width < 500 ? 28 : 12, (x(point) / width) * 100))}%` }}>
@@ -73,7 +73,7 @@ export function ResponseChart({ series }: { series: Series }) {
           {point.failed > 0 && <p className="text-down">{point.failed} of {point.checks} failed</p>}
         </div>
       )}
-      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted"><span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-series" />Average time of an answer</span><span className="flex items-center gap-1.5"><svg width="10" height="9" aria-hidden><path d="M5 0l5 9H0z" className="fill-down" /></svg>Checks failed</span></p>
+      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted"><span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-p95" />Average time of an answer</span><span className="flex items-center gap-1.5"><svg width="10" height="9" aria-hidden><path d="M5 0l5 9H0z" className="fill-down" /></svg>Checks failed</span></p>
       <details className="mt-3 text-sm"><summary className="w-fit text-muted hover:text-ink">Show as a table</summary>
         <div className="mt-2 max-h-64 overflow-auto" tabIndex={0} role="region" aria-label="Response times as a table"><table className="w-full text-left"><thead className="sticky top-0 bg-panel text-muted"><tr><th className="py-1 font-medium">From</th><th className="font-medium">Average</th><th className="font-medium">Failed</th></tr></thead>
           <tbody>{points.toReversed().map((item) => <tr key={item.at} className="border-t border-line"><td className="py-1">{showTime(item.at)}</td><td className="font-mono">{ms(item.averageMs)}</td><td>{item.failed} of {item.checks}</td></tr>)}</tbody></table></div>
