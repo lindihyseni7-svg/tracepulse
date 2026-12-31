@@ -83,6 +83,10 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_alerts");
 
@@ -93,7 +97,135 @@ namespace TracePulse.Api.Data.Migrations
                         .HasDatabaseName("ix_alerts_next_attempt_at")
                         .HasFilter("next_attempt_at is not null");
 
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_alerts_user_id");
+
                     b.ToTable("alerts", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.ApiCollection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Environments")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("environments");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Requests")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("requests");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_collections");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_api_collections_team_id");
+
+                    b.ToTable("api_collections", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.ApiRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collection_id");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("Environment")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("environment");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed");
+
+                    b.Property<int>("Passed")
+                        .HasColumnType("integer")
+                        .HasColumnName("passed");
+
+                    b.Property<string>("Results")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("results");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_runs");
+
+                    b.HasIndex("CollectionId", "StartedAt")
+                        .HasDatabaseName("ix_api_runs_collection_id_started_at");
+
+                    b.ToTable("api_runs", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.AuditEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Who")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("who");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_entries");
+
+                    b.HasIndex("TeamId", "At")
+                        .HasDatabaseName("ix_audit_entries_team_id_at");
+
+                    b.ToTable("audit_entries", (string)null);
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.CheckResult", b =>
@@ -129,6 +261,11 @@ namespace TracePulse.Api.Data.Migrations
                     b.Property<int?>("StatusCode")
                         .HasColumnType("integer")
                         .HasColumnName("status_code");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("trace_id");
 
                     b.HasKey("Id")
                         .HasName("pk_check_results");
@@ -166,6 +303,62 @@ namespace TracePulse.Api.Data.Migrations
                     b.ToTable("daily_stats", (string)null);
                 });
 
+            modelBuilder.Entity("TracePulse.Api.Data.Goal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer")
+                        .HasColumnName("days");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("MonitorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("monitor_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Service")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
+                    b.Property<double>("Target")
+                        .HasColumnType("double precision")
+                        .HasColumnName("target");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<int?>("WithinMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("within_ms");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goals");
+
+                    b.HasIndex("MonitorId")
+                        .HasDatabaseName("ix_goals_monitor_id");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_goals_team_id");
+
+                    b.ToTable("goals", (string)null);
+                });
+
             modelBuilder.Entity("TracePulse.Api.Data.Incident", b =>
                 {
                     b.Property<Guid>("Id")
@@ -173,13 +366,21 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<Guid?>("AssigneeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignee_id");
+
                     b.Property<string>("Cause")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("cause");
 
-                    b.Property<Guid>("MonitorId")
+                    b.Property<Guid?>("MonitorId")
                         .HasColumnType("uuid")
                         .HasColumnName("monitor_id");
 
@@ -187,12 +388,24 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("resolved_at");
 
+                    b.Property<string>("Service")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
                     b.HasKey("Id")
                         .HasName("pk_incidents");
+
+                    b.HasIndex("AssigneeId")
+                        .HasDatabaseName("ix_incidents_assignee_id");
 
                     b.HasIndex("MonitorId")
                         .IsUnique()
@@ -202,7 +415,244 @@ namespace TracePulse.Api.Data.Migrations
                     b.HasIndex("MonitorId", "StartedAt")
                         .HasDatabaseName("ix_incidents_monitor_id_started_at");
 
+                    b.HasIndex("TeamId", "Service")
+                        .IsUnique()
+                        .HasDatabaseName("ix_incidents_one_open_for_service")
+                        .HasFilter("resolved_at is null and service is not null");
+
+                    b.HasIndex("TeamId", "StartedAt")
+                        .HasDatabaseName("ix_incidents_team_id_started_at");
+
                     b.ToTable("incidents", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.IncidentEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("incident_id");
+
+                    b.Property<string>("Step")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("step");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Who")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("who");
+
+                    b.HasKey("Id")
+                        .HasName("pk_incident_events");
+
+                    b.HasIndex("IncidentId")
+                        .HasDatabaseName("ix_incident_events_incident_id");
+
+                    b.ToTable("incident_events", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.IngestKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Ending")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("ending");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ingest_keys");
+
+                    b.HasIndex("Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ingest_keys_hash");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_ingest_keys_team_id");
+
+                    b.ToTable("ingest_keys", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Invite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invites");
+
+                    b.HasIndex("Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invites_hash");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_invites_team_id");
+
+                    b.ToTable("invites", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.LogLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Attributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attributes");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("integer")
+                        .HasColumnName("severity");
+
+                    b.Property<string>("SpanId")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("span_id");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("trace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_logs");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_logs_at");
+
+                    b.HasIndex("TeamId", "At")
+                        .HasDatabaseName("ix_logs_team_id_at");
+
+                    b.HasIndex("TeamId", "TraceId")
+                        .HasDatabaseName("ix_logs_team_id_trace_id")
+                        .HasFilter("trace_id is not null");
+
+                    b.ToTable("logs", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Maintenance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenances");
+
+                    b.HasIndex("TeamId", "EndsAt")
+                        .HasDatabaseName("ix_maintenances_team_id_ends_at");
+
+                    b.ToTable("maintenances", (string)null);
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.Monitor", b =>
@@ -212,9 +662,18 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BeatToken")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("beat_token");
+
                     b.Property<DateTime?>("CertificateExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("certificate_expires_at");
+
+                    b.Property<Guid?>("CollectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collection_id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -232,6 +691,10 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("failures");
 
+                    b.Property<int>("GraceSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("grace_seconds");
+
                     b.Property<int>("IntervalSeconds")
                         .HasColumnType("integer")
                         .HasColumnName("interval_seconds");
@@ -244,6 +707,16 @@ namespace TracePulse.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("keyword");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("LastBeatAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_beat_at");
 
                     b.Property<DateTime?>("LastCheckedAt")
                         .HasColumnType("timestamp with time zone")
@@ -274,11 +747,25 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_check_at");
 
+                    b.Property<string>("RecordType")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("record_type");
+
+                    b.Property<string>("Service")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("state");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
 
                     b.Property<int>("TimeoutSeconds")
                         .HasColumnType("integer")
@@ -290,21 +777,215 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("url");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
+                    b.Property<int>("WarnDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("warn_days");
 
                     b.HasKey("Id")
                         .HasName("pk_monitors");
+
+                    b.HasIndex("BeatToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_monitors_beat_token");
+
+                    b.HasIndex("CollectionId")
+                        .HasDatabaseName("ix_monitors_collection_id");
 
                     b.HasIndex("NextCheckAt")
                         .HasDatabaseName("ix_monitors_next_check_at")
                         .HasFilter("not is_paused");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_monitors_user_id");
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_monitors_team_id");
 
                     b.ToTable("monitors", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Release", b =>
+                {
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Service")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
+                    b.Property<string>("Version")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("version");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.HasKey("TeamId", "Service", "Version")
+                        .HasName("pk_releases");
+
+                    b.ToTable("releases", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Service", b =>
+                {
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<double>("MaxErrorPercent")
+                        .HasColumnType("double precision")
+                        .HasColumnName("max_error_percent");
+
+                    b.Property<int?>("MaxP95Ms")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_p95ms");
+
+                    b.HasKey("TeamId", "Name")
+                        .HasName("pk_services");
+
+                    b.ToTable("services", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.ServiceHour", b =>
+                {
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Service")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
+                    b.Property<DateTime>("Hour")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hour");
+
+                    b.Property<int>("Errors")
+                        .HasColumnType("integer")
+                        .HasColumnName("errors");
+
+                    b.Property<int>("Requests")
+                        .HasColumnType("integer")
+                        .HasColumnName("requests");
+
+                    b.PrimitiveCollection<int[]>("Within")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("within");
+
+                    b.HasKey("TeamId", "Service", "Hour")
+                        .HasName("pk_service_hours");
+
+                    b.ToTable("service_hours", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Span", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Attributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attributes");
+
+                    b.Property<double>("DurationMs")
+                        .HasColumnType("double precision")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("error");
+
+                    b.Property<bool>("IsEntry")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_entry");
+
+                    b.Property<bool>("IsError")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_error");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ParentId")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("service");
+
+                    b.Property<string>("SpanId")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("span_id");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Target")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("target");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("TraceId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("trace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_spans");
+
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("ix_spans_started_at");
+
+                    b.HasIndex("TeamId", "StartedAt")
+                        .HasDatabaseName("ix_spans_team_id_started_at");
+
+                    b.HasIndex("TeamId", "TraceId", "SpanId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_spans_team_id_trace_id_span_id");
+
+                    b.ToTable("spans", (string)null);
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.StatusPage", b =>
@@ -329,15 +1010,15 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("slug");
 
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("title");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_status_pages");
@@ -346,10 +1027,50 @@ namespace TracePulse.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_status_pages_slug");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_status_pages_user_id");
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_status_pages_team_id");
 
                     b.ToTable("status_pages", (string)null);
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Team", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("IntakeCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("intake_count");
+
+                    b.Property<DateOnly?>("IntakeDay")
+                        .HasColumnType("date")
+                        .HasColumnName("intake_day");
+
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_demo");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("WebhookUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("webhook_url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teams");
+
+                    b.ToTable("teams", (string)null);
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.User", b =>
@@ -392,14 +1113,19 @@ namespace TracePulse.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
                     b.Property<Guid>("SessionStamp")
                         .HasColumnType("uuid")
                         .HasColumnName("session_stamp");
 
-                    b.Property<string>("WebhookUrl")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("webhook_url");
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
 
                     b.HasKey("Id")
                         .HasName("pk_users");
@@ -408,7 +1134,29 @@ namespace TracePulse.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_users_email");
 
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_users_team_id");
+
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("maintenance_monitors", b =>
+                {
+                    b.Property<Guid>("MaintenanceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maintenance_id");
+
+                    b.Property<Guid>("MonitorsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("monitors_id");
+
+                    b.HasKey("MaintenanceId", "MonitorsId")
+                        .HasName("pk_maintenance_monitors");
+
+                    b.HasIndex("MonitorsId")
+                        .HasDatabaseName("ix_maintenance_monitors_monitors_id");
+
+                    b.ToTable("maintenance_monitors", (string)null);
                 });
 
             modelBuilder.Entity("status_page_monitors", b =>
@@ -439,7 +1187,51 @@ namespace TracePulse.Api.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_alerts_incidents_incident_id");
 
+                    b.HasOne("TracePulse.Api.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_alerts_users_user_id");
+
                     b.Navigation("Incident");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.ApiCollection", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_collections_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.ApiRun", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.ApiCollection", "Collection")
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_runs_api_collections_collection_id");
+
+                    b.Navigation("Collection");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.AuditEntry", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_audit_entries_teams_team_id");
+
+                    b.Navigation("Team");
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.CheckResult", b =>
@@ -466,40 +1258,221 @@ namespace TracePulse.Api.Data.Migrations
                     b.Navigation("Monitor");
                 });
 
+            modelBuilder.Entity("TracePulse.Api.Data.Goal", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Monitor", "Monitor")
+                        .WithMany()
+                        .HasForeignKey("MonitorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_goals_monitors_monitor_id");
+
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goals_teams_team_id");
+
+                    b.Navigation("Monitor");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("TracePulse.Api.Data.Incident", b =>
                 {
+                    b.HasOne("TracePulse.Api.Data.User", "Assignee")
+                        .WithMany()
+                        .HasForeignKey("AssigneeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_incidents_users_assignee_id");
+
                     b.HasOne("TracePulse.Api.Data.Monitor", "Monitor")
                         .WithMany("Incidents")
                         .HasForeignKey("MonitorId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_incidents_monitors_monitor_id");
 
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_incidents_teams_team_id");
+
+                    b.Navigation("Assignee");
+
                     b.Navigation("Monitor");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.IncidentEvent", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Incident", "Incident")
+                        .WithMany("Events")
+                        .HasForeignKey("IncidentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_incident_events_incidents_incident_id");
+
+                    b.Navigation("Incident");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.IngestKey", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ingest_keys_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Invite", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invites_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.LogLine", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_logs_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Maintenance", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenances_teams_team_id");
+
+                    b.Navigation("Team");
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.Monitor", b =>
                 {
-                    b.HasOne("TracePulse.Api.Data.User", "User")
-                        .WithMany("Monitors")
-                        .HasForeignKey("UserId")
+                    b.HasOne("TracePulse.Api.Data.ApiCollection", "Collection")
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_monitors_api_collections_collection_id");
+
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_monitors_users_user_id");
+                        .HasConstraintName("fk_monitors_teams_team_id");
 
-                    b.Navigation("User");
+                    b.Navigation("Collection");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Release", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_releases_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Service", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_services_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.ServiceHour", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_hours_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.Span", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_spans_teams_team_id");
+
+                    b.Navigation("Team");
                 });
 
             modelBuilder.Entity("TracePulse.Api.Data.StatusPage", b =>
                 {
-                    b.HasOne("TracePulse.Api.Data.User", "User")
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
                         .WithMany()
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_status_pages_users_user_id");
+                        .HasConstraintName("fk_status_pages_teams_team_id");
 
-                    b.Navigation("User");
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("TracePulse.Api.Data.User", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Team", "Team")
+                        .WithMany("Members")
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_users_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("maintenance_monitors", b =>
+                {
+                    b.HasOne("TracePulse.Api.Data.Maintenance", null)
+                        .WithMany()
+                        .HasForeignKey("MaintenanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_monitors_maintenances_maintenance_id");
+
+                    b.HasOne("TracePulse.Api.Data.Monitor", null)
+                        .WithMany()
+                        .HasForeignKey("MonitorsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_monitors_monitors_monitors_id");
                 });
 
             modelBuilder.Entity("status_page_monitors", b =>
@@ -519,14 +1492,19 @@ namespace TracePulse.Api.Data.Migrations
                         .HasConstraintName("fk_status_page_monitors_status_pages_status_page_id");
                 });
 
+            modelBuilder.Entity("TracePulse.Api.Data.Incident", b =>
+                {
+                    b.Navigation("Events");
+                });
+
             modelBuilder.Entity("TracePulse.Api.Data.Monitor", b =>
                 {
                     b.Navigation("Incidents");
                 });
 
-            modelBuilder.Entity("TracePulse.Api.Data.User", b =>
+            modelBuilder.Entity("TracePulse.Api.Data.Team", b =>
                 {
-                    b.Navigation("Monitors");
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }
