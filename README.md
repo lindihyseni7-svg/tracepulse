@@ -2,7 +2,9 @@
 
 **Checks websites from outside, follows requests through services, and shows which service caused an incident.**
 
-[**Open the live demo**](https://tracepulse-9h8c.onrender.com) (no email needed). The free server sleeps without visitors, so the first page can take a minute.
+<a href="https://tracepulse-9h8c.onrender.com"><img src="docs/live.svg" alt="Open the live site" width="330"></a>
+
+*The free server sleeps when nobody uses it, so the first page can need up to a minute to load. After that it is fast. No e-mail needed.*
 
 ![The start page of TracePulse](docs/images/start.webp)
 
