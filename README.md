@@ -165,3 +165,5 @@ Photos: Durant Weston, SNappa2006, yphnrh and Daryl Brennan, [CC BY 2.0](https:/
 ---
 
 Created by [Arlind Hyseni](https://arlindhyseni.online)
+
+[MIT License](LICENSE). The photos keep their own licence, CC BY 2.0.
